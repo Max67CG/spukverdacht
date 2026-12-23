@@ -281,10 +281,3 @@ h1, h2, h3 { margin: 0; }
 .cell .tx { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #FF9F5A; pointer-events: none; z-index: 2; }
 .cell .tx svg { width: calc(var(--cell) * .5); height: calc(var(--cell) * .5); }
 
-.users .footlinks { display: flex; gap: 28px; flex-wrap: wrap; justify-content: center; }
-.field textarea { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 12px 14px; color: var(--ink); font: 700 14px/1.35 ui-monospace, Menlo, monospace; resize: none; outline: none; word-break: break-all; }
-.field textarea:focus { border-color: var(--moon); }
-.dialog.transfer { max-height: calc(100dvh - 48px); overflow: auto; }
-.dialog .tnote { font-size: 15px; line-height: 1.5; color: var(--muted); margin: 0; }
-.dialog .tnote b { color: var(--ink); }
-a.pill { text-decoration: none; display: inline-flex; align-items: center; }

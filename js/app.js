@@ -141,9 +141,7 @@ function renderUsers() {
       ${view.editUsers ? '' : `<button class="ucard new" data-act="newUser"><div class="plusring">${icon('plus', 44)}</div><div class="uname">Neue Detektivin</div><div class="rank">Nutzer erstellen</div></button>`}
     </div>
     <div class="foot">
-      ${isOldAddress && !view.editUsers ? `<button class="pill primary" data-act="transfer">Die App ist umgezogen: Fortschritt mitnehmen</button>` : ''}
-      <div class="footlinks">${meta.users.length || view.editUsers ? `<button class="linkbtn" data-act="toggleEditUsers">${view.editUsers ? 'Fertig' : 'Nutzer verwalten'}</button>` : ''}
-      ${view.editUsers || isOldAddress ? '' : `<button class="linkbtn" data-act="transfer">${meta.users.length ? 'Fortschritt übertragen' : 'Fortschritt übernehmen'}</button>`}</div>
+      ${meta.users.length || view.editUsers ? `<button class="linkbtn" data-act="toggleEditUsers">${view.editUsers ? 'Fertig' : 'Nutzer verwalten'}</button>` : ''}
       <div>Dein Fortschritt bleibt auf diesem iPad gespeichert.</div>
     </div>
   </div>`;
@@ -169,70 +167,6 @@ function newUserDialog() {
     }
   });
   setTimeout(() => m.querySelector('#nu-name').focus(), 50);
-}
-
-// ---------- Fortschritt übertragen (z. B. beim Umzug auf eine neue Web-Adresse) ----------
-// Jede Home-Bildschirm-App hat auf dem iPad ihren eigenen Speicher. Darum wird alles als Text-Code mitgenommen.
-const NEW_HOME = 'https://max67cg.github.io/spukverdacht/';
-const isOldAddress = /\/murdoku(\/|$)/i.test(location.pathname);
-const CODE_PREFIX = 'SPUK1:';
-function exportCode() {
-  const data = {};
-  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('murdoku.')) data[k] = localStorage.getItem(k); }
-  const bytes = new TextEncoder().encode(JSON.stringify(data));
-  let bin = ''; bytes.forEach((b) => { bin += String.fromCharCode(b); });
-  return CODE_PREFIX + btoa(bin);
-}
-function importCode(text) {
-  const raw = (text || '').replace(/\s+/g, '');
-  const at = raw.indexOf(CODE_PREFIX);
-  if (at < 0) throw new Error('kein Code');
-  const bin = atob(raw.slice(at + CODE_PREFIX.length));
-  const data = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
-  const inMeta = JSON.parse(data[META_KEY] || 'null');
-  if (!inMeta || !Array.isArray(inMeta.users)) throw new Error('kein Code');
-  let added = 0;
-  for (const u of inMeta.users) {
-    const key = 'murdoku.u.' + u.id;
-    const mine = meta.users.find((x) => x.id === u.id);
-    if (!mine) { meta.users.push({ id: u.id, name: u.name, color: u.color }); added++; }
-    const incoming = JSON.parse(data[key] || 'null');
-    if (!incoming) continue;
-    const have = load(key, null);
-    if (!have) { save(key, incoming); continue; }
-    // Beide haben Daten: gelöste Fälle zusammenlegen, Rest vom Gerät behalten
-    have.solved = { ...(incoming.solved || {}), ...(have.solved || {}) };
-    have.games = { ...(incoming.games || {}), ...(have.games || {}) };
-    save(key, have);
-  }
-  saveMeta();
-  return { users: inMeta.users.length, added };
-}
-async function copyText(text, ta) {
-  try { await navigator.clipboard.writeText(text); return true; } catch { /* weiter unten */ }
-  try { ta.focus(); ta.select(); ta.setSelectionRange(0, text.length); return document.execCommand('copy'); } catch { return false; }
-}
-function transferDialog() {
-  const hasUsers = meta.users.length > 0;
-  const move = isOldAddress ? `<p class="tnote"><b>Die App ist umgezogen.</b> Neue Adresse: <b>max67cg.github.io/spukverdacht</b><br>
-    1. Hier auf „Code kopieren“ tippen.<br>2. Die neue Adresse in Safari öffnen und über Teilen › „Zum Home-Bildschirm“ hinzufügen.<br>
-    3. Die neue App öffnen, „Fortschritt übernehmen“ antippen und den Code einsetzen.<br>Dieses alte Symbol erst löschen, wenn in der neuen App alles da ist.</p>` : '';
-  const m = openModal(`<div class="dialog transfer" role="dialog" aria-modal="true" aria-labelledby="tr-h">
-    <h2 id="tr-h">Fortschritt übertragen</h2>
-    ${move}
-    ${hasUsers ? `<div class="field">Code von diesem iPad<textarea id="tr-out" readonly rows="3"></textarea></div>
-      <div class="actions"><button class="pill primary" data-m="copy">Code kopieren</button>${isOldAddress ? `<a class="pill" href="${NEW_HOME}" target="_blank" rel="noopener">Neue Adresse öffnen</a>` : ''}</div>` : ''}
-    <div class="field">Code einsetzen<textarea id="tr-in" rows="3" placeholder="Lange auf das Feld tippen › Einsetzen"></textarea></div>
-    <div class="actions"><button class="pill" data-m="cancel">Schließen</button><button class="pill primary" data-m="import">Fortschritt übernehmen</button></div>
-  </div>`, async (a) => {
-    if (a === 'cancel') closeModal();
-    if (a === 'copy') { const ta = m.querySelector('#tr-out'); toast(await copyText(ta.value, ta) ? 'Code kopiert.' : 'Bitte den Code markieren und kopieren.'); }
-    if (a === 'import') {
-      try { const r = importCode(m.querySelector('#tr-in').value); closeModal(); render(); toast(`Übernommen: ${r.users} ${r.users === 1 ? 'Nutzer' : 'Nutzer'} mit Fortschritt.`); }
-      catch { toast('Das ist kein gültiger Code.'); }
-    }
-  });
-  if (hasUsers) m.querySelector('#tr-out').value = exportCode();
 }
 
 // ---------- Start ----------
@@ -825,7 +759,6 @@ const ACTIONS = {
   tab(arg) { go(arg); },
   pickUser(id) { U = meta.users.find((u) => u.id === id); UD = userData(id); meta.current = id; saveMeta(); go('home'); },
   newUser() { newUserDialog(); },
-  transfer() { transferDialog(); },
   toggleEditUsers() { view.editUsers = !view.editUsers; render(); },
   delUser(id, el, e) {
     e.stopPropagation();

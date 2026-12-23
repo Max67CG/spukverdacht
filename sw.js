@@ -1,5 +1,5 @@
 // Offline-Unterstützung: App-Dateien werden zwischengespeichert, neue Versionen im Hintergrund geladen.
-const CACHE = 'spukverdacht-v8';
+const CACHE = 'spukverdacht-v9';
 const SHELL = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'js/app.js', 'js/data.js', 'js/logic.js', 'js/art.js',
   'fonts/creepster.woff2', 'fonts/nunito.woff2', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
   'data/leicht.json', 'data/mittel.json', 'data/schwer.json', 'data/experte.json',
